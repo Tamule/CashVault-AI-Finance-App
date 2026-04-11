@@ -5,18 +5,24 @@ import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// ✅ React 19-safe forwardRefs and no internal ref reads
 
-export const Select = ({ children, value, defaultValue, onValueChange, ...props }) => (
-  <SelectPrimitive.Root
-    value={value}
-    defaultValue={defaultValue}
-    onValueChange={onValueChange}
-    {...props}
-  >
-    {children}
-  </SelectPrimitive.Root>
-);
+export const Select = ({
+  children,
+  value,
+  defaultValue,
+  onValueChange,
+  ...props
+}) => {
+  return (
+    <SelectPrimitive.Root
+      value={value} 
+      onValueChange={onValueChange}
+      {...props}
+    >
+      {children}
+    </SelectPrimitive.Root>
+  );
+};
 
 export const SelectGroup = SelectPrimitive.Group;
 export const SelectValue = SelectPrimitive.Value;
@@ -27,7 +33,7 @@ export const SelectTrigger = React.forwardRef(function SelectTrigger(
 ) {
   return (
     <SelectPrimitive.Trigger
-      ref={ref}
+      {...props}
       className={cn(
         "flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
         className

@@ -87,16 +87,20 @@ useEffect(() => {
 
              <div className="space-y-2">
                 <label htmlFor="type" className="text-sm font-medium">Account Type</label>
-                <Select onValueChange={(value) => setValue("type", value)}
-                    defaultValue={watch("type")} >
-                    <SelectTrigger id="type">
-                        <SelectValue placeholder="select Type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="CURRENT">Current</SelectItem>
-                        <SelectItem value="SAVINGS">Savings</SelectItem>
-                    </SelectContent>
-                </Select>
+                 <select
+                 id="type"
+                 value={watch("type") || "CURRENT"}
+                 onChange={(e) =>
+                 setValue("type", e.target.value, {
+                 shouldDirty: true,
+                 shouldValidate: true,
+                 })
+                 }
+                 className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                >
+                <option value="CURRENT">Current</option>
+                <option value="SAVINGS">Savings</option>
+                </select>
                 {errors.type && (
                     <p className="text-sm text-red-500">{errors.type.message}</p>
                 )}
@@ -120,11 +124,18 @@ useEffect(() => {
                         This account will be selected by default for transactions 
                       </p>
                 </div> 
-                 <Switch  id="isDefault" 
-              checked={watch("isDefault")}
-              onCheckedChange={(checked) => setValue("isDefault", checked)}
-             
-             />
+                 <input
+                 id="isDefault"
+                 type="checkbox"
+                 checked={!!watch("isDefault")}
+                 onChange={(e) =>
+                 setValue("isDefault", e.target.checked, {
+                 shouldDirty: true,
+                 shouldValidate: true,
+                 })
+                 }
+                 className="h-4 w-4 rounded border border-input"
+                 />
             </div>
 
             <div className="flex gap-4 pt-4">

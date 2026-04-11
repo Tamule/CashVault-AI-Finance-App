@@ -3,11 +3,11 @@
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI} from "@google/genai"
 import { ajProtection as aj } from "@/lib/arcjet"; 
 import { request } from "@arcjet/next";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const genAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 
 const serializeAmount = (obj) => ({
@@ -178,54 +178,80 @@ export async function getUserTransactions(query = {}) {
 }
 
 
-export async function scanReceipt(file) {
+export async function scanReceipt(formData) {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+    const file = formData.get("receipt");
+
+    if (!file || typeof file.arrayBuffer !== "function") {
+      throw new Error("No receipt file uploaded");
+    }
+
+    if (!process.env.GEMINI_API_KEY) {
+      throw new Error("Missing GEMINI_API_KEY");
+    }
 
     const arrayBuffer = await file.arrayBuffer();
     const base64String = Buffer.from(arrayBuffer).toString("base64");
 
     const prompt = `
-      Analyze this receipt image and extract the following information in JSON format:
-      - Total amount (number only)
-      - Date (ISO format)
-      - Description/items purchased
-      - Merchant/store name
-      - Suggested category (housing,transportation,groceries,utilities,entertainment,food,shopping,healthcare,education,personal,travel,insurance,gifts,bills,other-expense)
-      
-      Only respond with valid JSON:
-      {
-        "amount": number,
-        "date": "ISO date string",
-        "description": "string",
-        "merchantName": "string",
-        "category": "string"
-      }
+Analyze this receipt image and extract the following information.
 
-      If not a receipt, return {}
-    `;
+Return ONLY valid JSON in this shape:
+{
+  "amount": number,
+  "date": "YYYY-MM-DD",
+  "description": "string",
+  "merchantName": "string",
+  "category": "housing|transportation|groceries|utilities|entertainment|food|shopping|healthcare|education|personal|travel|insurance|gifts|bills|other-expense"
+}
 
-    const result = await model.generateContent([
-      { inlineData: { data: base64String, mimeType: file.type } },
-      prompt,
-    ]);
+Rules:
+- amount must be a number only
+- date must be a valid date if visible
+- description should be a short summary of the purchase
+- merchantName should be the store/business name
+- category must be one of the listed values
+- if the image is not a receipt, return {}
+`;
 
-    const response = await result.response;
-    const text = response.text();
-    const cleanedText = text.replace(/```(?:json)?\n?/g, "").trim();
+    const response = await genAI.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: [
+        {
+          inlineData: {
+            mimeType: file.type || "image/jpeg",
+            data: base64String,
+          },
+        },
+        {
+          text: prompt,
+        },
+      ],
+      config: {
+        responseMimeType: "application/json",
+      },
+    });
 
-    const data = JSON.parse(cleanedText);
+    const text = response.text?.trim() || "{}";
+
+    let data = {};
+    try {
+      data = JSON.parse(text);
+    } catch (parseError) {
+      console.error("Gemini returned invalid JSON:", text);
+      throw new Error("AI returned invalid receipt data");
+    }
 
     return {
-      amount: parseFloat(data.amount),
-      date: new Date(data.date),
-      description: data.description,
-      category: data.category,
-      merchantName: data.merchantName,
+      amount: Number(data.amount || 0),
+      date: data.date || new Date().toISOString(),
+      description: data.description || "",
+      category: data.category || "other-expense",
+      merchantName: data.merchantName || "",
     };
   } catch (error) {
     console.error("Error scanning receipt:", error);
-    throw new Error("Failed to scan receipt");
+    throw new Error(error.message || "Failed to scan receipt");
   }
 }
 
