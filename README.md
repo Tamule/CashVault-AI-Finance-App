@@ -1,3 +1,31 @@
+CashVault – AI Finance App
+
+CashVault is a modern full-stack finance management application that helps users track expenses and income using AI-powered receipt scanning.
+
+🚀 Features
+📸 AI Receipt Scanner (Google Gemini)
+💸 Expense & Income Tracking
+🧾 Automatic Transaction Creation
+🔄 Recurring Transactions
+🔐 Authentication (Clerk)
+📊 Dashboard with real-time updates
+🏦 Multi-account support
+🧠 AI Feature
+
+Upload a receipt and CashVault will:
+
+extract amount, date, merchant
+auto-fill transaction form
+create transaction instantly
+🛠 Tech Stack
+Next.js 15 (App Router)
+React 19
+Prisma + Neon DB
+Clerk Authentication
+Google Generative AI (Gemini)
+Tailwind CSS
+React Hook Form + Zod
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
 
 ## Getting Started
